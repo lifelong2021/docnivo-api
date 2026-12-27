@@ -5,8 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr ghostscript qpdf poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL https://dl.min.io/server/minio/release/linux-amd64/minio -o /usr/local/bin/minio \
-    && chmod +x /usr/local/bin/minio
+COPY --from=minio/minio:latest /usr/bin/minio /usr/local/bin/minio
 
 WORKDIR /workspace
 
