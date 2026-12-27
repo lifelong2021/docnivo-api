@@ -111,10 +111,18 @@ def download_job(job_id: str):
         bucket = os.getenv("S3_BUCKET", "docnivo-files")
         s3 = get_s3()
         obj = s3.get_object(Bucket=bucket, Key=job.output_key)
+        ext = os.path.splitext(job.output_key)[1].lower() or ".pdf"
+        mime_map = {
+            ".pdf": "application/pdf",
+            ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            ".zip": "application/zip",
+        }
         return StreamingResponse(
             obj["Body"],
-            media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="docnivo-{job.tool_slug}.pdf"'},
+            media_type=mime_map.get(ext, "application/octet-stream"),
+            headers={"Content-Disposition": f'attachment; filename="docnivo-{job.tool_slug}{ext}"'},
         )
     finally:
         db.close()
