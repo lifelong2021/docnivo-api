@@ -74,7 +74,7 @@ def process_job(job_id: str):
 
             if slug in ("ocr-pdf", "ocr"):
                 try:
-                    ocr_pdf_multilang(first, out_path, languages="eng+hin+guj")
+                    ocr_pdf_multilang(first, out_path, languages="eng")
                 except Exception:
                     ocr_pdf_multilang(first, out_path, languages="eng")
 

@@ -1,4 +1,4 @@
-﻿import io
+import io
 import os
 import shutil
 import subprocess
@@ -120,7 +120,7 @@ def ocr_pdf_multilang(input_pdf: str, output_pdf: str, languages: str = "eng+hin
     if not ocrmypdf:
         raise RuntimeError("OCRmyPDF not found in PATH.")
     subprocess.run(
-        [ocrmypdf, "--skip-text", "--rotate-pages", "--deskew", "-l", languages, input_pdf, output_pdf],
+        [ocrmypdf, "--skip-text", "--optimize", "0", "--jobs", "1", "--fast-web-view", "0", "-l", languages, input_pdf, output_pdf],
         check=True, timeout=300,
     )
     return output_pdf
