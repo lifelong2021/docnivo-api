@@ -38,15 +38,22 @@ celery_client = Celery("docnivo", broker=os.getenv("REDIS_URL", "redis://redis:6
 def list_tools():
     return [t.__dict__ for t in TOOL_REGISTRY.values()]
 
-def validate_pdf_bytes(data: bytes, spec):
+def validate_upload_bytes(data: bytes, spec, tool: str):
     if len(data) > spec.max_file_mb * 1024 * 1024:
         raise HTTPException(status_code=400, detail=f"File exceeds {spec.max_file_mb}MB limit.")
+    is_pdf_only = spec.accepted_types == ("application/pdf",)
+    if not is_pdf_only:
+        return
+    if tool in ("repair-pdf", "repair"):
+        return
     if not data.startswith(b"%PDF-"):
         raise HTTPException(status_code=400, detail="Invalid PDF file content.")
+    if tool in ("unlock", "unlock-pdf"):
+        return
     try:
         reader = PdfReader(BytesIO(data))
         if reader.is_encrypted:
-            raise HTTPException(status_code=400, detail="Encrypted PDFs are not supported for merge.")
+            raise HTTPException(status_code=400, detail="Encrypted PDFs are not supported for this tool.")
         if len(reader.pages) > spec.max_pages:
             raise HTTPException(status_code=400, detail=f"PDF exceeds {spec.max_pages} page limit.")
     except HTTPException:
@@ -69,9 +76,12 @@ async def create_job(tool: str = Form(...), files: List[UploadFile] = File(...))
 
     for upload in files:
         content = await upload.read()
-        validate_pdf_bytes(content, spec)
-        key = f"uploads/{job_id}/{uuid.uuid4()}.pdf"
-        s3.put_object(Bucket=bucket, Key=key, Body=content, ContentType="application/pdf")
+        validate_upload_bytes(content, spec, tool)
+        raw_ext = os.path.splitext(upload.filename or "")[1].lower()
+        ext = raw_ext if raw_ext and len(raw_ext) <= 10 else (".pdf" if spec.accepted_types == ("application/pdf",) else ".bin")
+        ctype = upload.content_type or "application/octet-stream"
+        key = f"uploads/{job_id}/{uuid.uuid4()}{ext}"
+        s3.put_object(Bucket=bucket, Key=key, Body=content, ContentType=ctype)
         input_keys.append(key)
 
     db = SessionLocal()
