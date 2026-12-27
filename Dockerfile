@@ -11,7 +11,7 @@ WORKDIR /workspace
 
 COPY api/requirements.txt /workspace/api/requirements.txt
 COPY worker/requirements.txt /workspace/worker/requirements.txt
-RUN pip install --no-cache-dir -r /workspace/api/requirements.txt -r /workspace/worker/requirements.txt
+RUN pip install --no-cache-dir -r /workspace/api/requirements.txt -r /workspace/worker/requirements.txt packaging
 
 COPY api /workspace/api
 COPY worker /workspace/worker

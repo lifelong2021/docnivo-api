@@ -14,4 +14,4 @@ sleep 2
 (cd /workspace/worker && celery -A app.celery_app beat --loglevel=info --schedule=/tmp/celerybeat-schedule) &
 
 cd /workspace/api
-exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-10000}"
+PYTHONPATH="/workspace:/workspace/api" exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-10000}"
