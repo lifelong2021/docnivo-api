@@ -30,6 +30,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 celery_client = Celery("docnivo", broker=os.getenv("REDIS_URL", "redis://redis:6379/0"))
