@@ -62,3 +62,12 @@ _ALIASES = {
 for _alias, _target in _ALIASES.items():
     if _target in TOOL_REGISTRY and _alias not in TOOL_REGISTRY:
         TOOL_REGISTRY[_alias] = TOOL_REGISTRY[_target]
+# Extra format aliases (1, 2, 3)
+_EXTRA_ALIASES = {
+    "png-to-pdf": "jpg-to-pdf",
+    "pdf-to-png": "pdf-to-jpg",
+    "pdf-to-html": "pdf-to-markdown",
+}
+for _k, _v in _EXTRA_ALIASES.items():
+    if _v in TOOL_REGISTRY and _k not in TOOL_REGISTRY:
+        TOOL_REGISTRY[_k] = TOOL_REGISTRY[_v]
