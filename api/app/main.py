@@ -2,7 +2,7 @@ import json
 import os
 import uuid
 from io import BytesIO
-from typing import List
+from typing import List, Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
