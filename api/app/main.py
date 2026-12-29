@@ -61,8 +61,32 @@ def validate_upload_bytes(data: bytes, spec, tool: str):
     except Exception:
         raise HTTPException(status_code=400, detail="Corrupt or unreadable PDF file.")
 
+def _to_float(v, d=0.0):
+    try:
+        return float(str(v).strip().rstrip("%pxptmm "))
+    except Exception:
+        return float(d)
+
+
+def _normalize_tool_options(tool, raw):
+    if not raw or not str(raw).strip():
+        return {}
+    obj = json.loads(raw)
+    if not isinstance(obj, dict):
+        raise HTTPException(status_code=400, detail="options must be a JSON object")
+    if tool in ("crop-pdf", "crop"):
+        m = obj.get("marginsPt") or obj.get("margins") or {}
+        obj["marginsTuple"] = (
+            _to_float(m.get("left", 18.0), 18.0),
+            _to_float(m.get("bottom", 18.0), 18.0),
+            _to_float(m.get("right", 18.0), 18.0),
+            _to_float(m.get("top", 18.0), 18.0),
+        )
+    return obj
+
+
 @app.post("/api/jobs/upload")
-async def create_job(tool: str = Form(...), files: List[UploadFile] = File(...)):
+async def create_job(tool: str = Form(...), files: List[UploadFile] = File(...), options: Optional[str] = Form(default=None)):
     spec = TOOL_REGISTRY.get(tool)
     if not spec:
         raise HTTPException(status_code=404, detail="Unknown tool.")
@@ -83,6 +107,15 @@ async def create_job(tool: str = Form(...), files: List[UploadFile] = File(...))
         key = f"uploads/{job_id}/{uuid.uuid4()}{ext}"
         s3.put_object(Bucket=bucket, Key=key, Body=content, ContentType=ctype)
         input_keys.append(key)
+
+    if options and options.strip():
+        parsed_options = _normalize_tool_options(tool, options)
+        s3.put_object(
+            Bucket=bucket,
+            Key=f"uploads/{job_id}/options.json",
+            Body=json.dumps(parsed_options).encode("utf-8"),
+            ContentType="application/json",
+        )
 
     db = SessionLocal()
     try:
